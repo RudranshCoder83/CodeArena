@@ -1,5 +1,11 @@
 import { Request, Response } from "express";
 import { Match } from "../models/Match.js";
+import { judge } from "../utils/judgeCode.js";
+import { getProblemBySlug, questions } from "../utils/problem.js";
+
+export const getProblems = (_req: Request, res: Response): void => {
+  res.status(200).json(questions);
+};
 
 // GET /api/match/history?page=1&limit=10  (protected)
 export const getMatchHistory = async (req: Request, res: Response): Promise<void> => {
@@ -56,4 +62,35 @@ export const getMatchHistory = async (req: Request, res: Response): Promise<void
     console.log(error);
     res.status(500).json({ message: error.message });
   }
+};
+
+// POST /api/match/submit  (protected)
+export const submitCode = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { slug, code } = req.body ?? {};
+    if (typeof slug !== "string" || typeof code !== "string" || !code.trim() || code.length > 50000) {
+      res.status(400).json({ message: "Send a valid slug and code" });
+      return;
+    }
+
+    const problem = getProblemBySlug(slug);
+    if (!problem) {
+      res.status(404).json({ message: "Problem not found" });
+      return;
+    }
+
+    res.status(200).json(await judge(problem, code));
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Could not judge your code" });
+  }
+};
+
+export const getProblem = (req: Request, res: Response): void => {
+  const problem = getProblemBySlug(String(req.params.slug));
+  if (!problem) {
+    res.status(404).json({ message: "Problem not found" });
+    return;
+  }
+  res.json(problem); // hidden test cases are not included
 };

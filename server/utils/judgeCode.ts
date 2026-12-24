@@ -1,26 +1,30 @@
-import { runCpp } from "../utils/onlineCompiler.js";
-import { getTestCases, Problem } from "./problem.js";
+import { runCpp } from "./onlineCompiler.js";
+import { getTestCases, type Problem } from "./problem.js";
 
-// Ignore extra spaces and blank lines at the ends
-const clean = (text: string) =>
-  text.trim().split("\n").map((line) => line.trim()).join("\n");
+const clean = (text: string) => text.trim().split(/\s+/).join(" ");
+
+const failure = (exitCode: number) =>
+  exitCode === 124 ? "Time Limit Exceeded"
+  : exitCode === 137 ? "Memory Limit Exceeded"
+  : "Runtime Error";
 
 export async function judge(problem: Problem, code: string) {
   const tests = getTestCases(problem.id);
   const total = tests.length;
   if (total === 0) throw new Error("No test cases for this problem");
+  const limit = problem.timeLimitMs / 1000;
+
+  // Public example first: its error message is safe to show
+  const check = await runCpp(code, problem.examples[0].input, limit);
+  if (check.exit_code !== 0) {
+    const verdict = check.error.includes("error:") ? "Compilation Error" : failure(check.exit_code);
+    return { verdict, passed: 0, total, message: check.error };
+  }
 
   let passed = 0;
   for (const test of tests) {
-    const result = await runCpp(code, test.input, problem.timeLimitMs / 1000);
-
-    if (result.exit_code === 124) return { verdict: "Time Limit Exceeded", passed, total };
-    if (result.exit_code === 137) return { verdict: "Memory Limit Exceeded", passed, total };
-    if (result.exit_code !== 0) {
-      // Compiler messages contain "error:"
-      const verdict = result.error.includes("error:") ? "Compilation Error" : "Runtime Error";
-      return { verdict, passed, total, message: result.error };
-    }
+    const result = await runCpp(code, test.input, limit);
+    if (result.exit_code !== 0) return { verdict: failure(result.exit_code), passed, total };
     if (clean(result.output) !== clean(test.expectedOutput)) {
       return { verdict: "Wrong Answer", passed, total };
     }
