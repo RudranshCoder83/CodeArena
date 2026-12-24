@@ -1,4 +1,4 @@
-export async function runCpp(code: string, input: string) {
+export async function runCpp(code: string, input: string, timeLimit = 5) {
   const apiKey = process.env.ONLINECOMPILER_API_KEY;
   if (!apiKey) {
     throw new Error("Missing ONLINECOMPILER_API_KEY in environment variables.");
@@ -10,7 +10,7 @@ export async function runCpp(code: string, input: string) {
       Authorization: apiKey,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ compiler: "g++-15", code, input, time_limit: 5 }),
+    body: JSON.stringify({ compiler: "g++-15", code, input, time_limit: timeLimit }),
   });
 
   if (!response.ok) {
