@@ -13,6 +13,9 @@ export default function DuelPage() {
     submissionResult,
     duelOutcome,
     isSubmitting,
+    isRestoringDuel,
+    isLeaving,
+    opponentConnected,
     queueError,
     submitCode,
     leaveDuel,
@@ -23,12 +26,11 @@ export default function DuelPage() {
   const code = duel
     ? draft?.roomId === duel.roomId
       ? draft.code
-      : duel.problem.starterCode
+      : sessionStorage.getItem(`duel-code:${duel.roomId}`) ?? duel.problem.starterCode
     : "";
 
-  const handleLeave = () => {
-    leaveDuel();
-    navigate("/dashboard");
+  const handleLeave = async () => {
+    if (await leaveDuel()) navigate("/dashboard");
   };
 
   if (!duel || !problem) {
@@ -38,16 +40,27 @@ export default function DuelPage() {
           <p className="mb-2 font-['JetBrains_Mono',monospace] text-[9px] font-semibold tracking-[0.2em] text-[#5f8bdb]">
             [ DUEL SESSION ]
           </p>
-          <h1 className="mb-3 text-2xl font-bold">Duel unavailable</h1>
-          <p className="mb-6 text-[12px] leading-5 text-[#8f9bb0]">
-            This live duel is no longer active. Match rooms are temporary and can’t be restored after a refresh.
-          </p>
-          <Link
-            to="/dashboard"
-            className="inline-flex bg-[#d4ff24] px-5 py-3 font-['JetBrains_Mono',monospace] text-[10px] font-bold tracking-[0.08em] text-[#080b07]"
-          >
-            BACK TO DASHBOARD
-          </Link>
+          {isRestoringDuel ? (
+            <>
+              <h1 className="mb-3 text-2xl font-bold">Reconnecting to duel...</h1>
+              <p className="text-[12px] leading-5 text-[#8f9bb0]">
+                Restoring your match and checking its current status.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="mb-3 text-2xl font-bold">Duel unavailable</h1>
+              <p className="mb-6 text-[12px] leading-5 text-[#8f9bb0]">
+                {queueError ?? "This duel is no longer active."}
+              </p>
+              <Link
+                to="/dashboard"
+                className="inline-flex bg-[#d4ff24] px-5 py-3 font-['JetBrains_Mono',monospace] text-[10px] font-bold tracking-[0.08em] text-[#080b07]"
+              >
+                BACK TO DASHBOARD
+              </Link>
+            </>
+          )}
         </div>
       </div>
     );
@@ -87,14 +100,21 @@ export default function DuelPage() {
         {duelOutcome && (
           <div className={`border p-4 font-['JetBrains_Mono',monospace] ${youWon ? "border-[rgba(212,255,36,0.4)] bg-[rgba(212,255,36,0.06)] text-[#d4ff24]" : "border-[rgba(255,79,79,0.4)] bg-[rgba(255,79,79,0.06)] text-[#ff6b6b]"}`}>
             <p className="text-[12px] font-bold tracking-[0.1em]">
-              {youWon
+              {duelOutcome.reason === "draw"
+                ? "DRAW — BOTH PLAYERS DISCONNECTED"
+                : youWon
                 ? "VICTORY — YOU SOLVED IT FIRST"
                 : duelOutcome.winnerUsername
                   ? `DEFEAT — @${duelOutcome.winnerUsername} SOLVED IT FIRST`
                   : "DUEL ENDED"}
             </p>
             {duelOutcome.reason === "opponent-left" && (
-              <p className="mt-1 text-[9px] text-[#8f9bb0]">The other player left the duel.</p>
+              <p className="mt-1 text-[9px] text-[#8f9bb0]">The other player left or could not reconnect.</p>
+            )}
+            {!opponentConnected && !duelOutcome && (
+              <div className="border border-[rgba(255,187,85,0.35)] bg-[rgba(255,187,85,0.05)] p-3 font-['JetBrains_Mono',monospace] text-[9px] text-[#ffbb55]">
+                Opponent connection lost. Waiting for them to reconnect before declaring a forfeit...
+              </div>
             )}
           </div>
         )}
@@ -174,7 +194,10 @@ export default function DuelPage() {
                 theme="code-arena-dark"
                 value={code}
                 onChange={(value) => {
-                  if (duel) setDraft({ roomId: duel.roomId, code: value ?? "" });
+                  if (!duel) return;
+                  const nextCode = value ?? "";
+                  sessionStorage.setItem(`duel-code:${duel.roomId}`, nextCode);
+                  setDraft({ roomId: duel.roomId, code: nextCode });
                 }}
                 beforeMount={(monaco) => {
                   monaco.editor.defineTheme("code-arena-dark", {
@@ -226,9 +249,10 @@ export default function DuelPage() {
                 <button
                   type="button"
                   onClick={handleLeave}
-                  className="border border-[#253149] px-3 py-2 font-['JetBrains_Mono',monospace] text-[9px] font-semibold tracking-[0.08em] text-[#8f9bb0] transition-colors hover:border-[#ff4f4f] hover:text-[#ff6b6b]"
+                  disabled={isLeaving}
+                  className="border border-[#253149] px-3 py-2 font-['JetBrains_Mono',monospace] text-[9px] font-semibold tracking-[0.08em] text-[#8f9bb0] transition-colors hover:border-[#ff4f4f] hover:text-[#ff6b6b] disabled:cursor-wait disabled:opacity-50"
                 >
-                  LEAVE
+                  {isLeaving ? "SAVING..." : "LEAVE"}
                 </button>
                 <button
                   type="button"

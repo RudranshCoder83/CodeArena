@@ -5,6 +5,7 @@ const matchSchema = new Schema({
     winner: { type: Schema.Types.ObjectId, ref: "User", default: null },
     newRatingPlayer1: { type: Number, default: 0 },
     newRatingPlayer2: { type: Number, default: 0 },
+    problemSlug: { type: String },
     status: { type: String, enum: ["completed", "forfeit", "draw"], default: "completed" }
 }, { timestamps: true });
 // Indexes for match history

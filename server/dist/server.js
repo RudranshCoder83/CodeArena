@@ -10,7 +10,7 @@ import "./config/passport.js";
 import userRouter from "./routes/userRoutes.js";
 import matchRouter from "./routes/matchRoutes.js";
 import { questions } from "./utils/problem.js";
-import { setupDuelSocket } from "./realtime/duelSocket.js";
+import { setupDuelSocket, } from "./realtime/duelSocket.js";
 const app = express();
 const httpServer = createServer(app);
 await connectDB();

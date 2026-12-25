@@ -28,9 +28,10 @@ export interface DuelSubmissionResult {
 }
 
 export interface DuelOutcome {
+  roomId: string;
   winnerId: string | null;
   winnerUsername: string | null;
-  reason: "accepted" | "opponent-left";
+  reason: "accepted" | "opponent-left" | "draw";
 }
 
 export type MatchmakingStatus = "idle" | "searching" | "matched";
@@ -42,10 +43,14 @@ export interface DuelContextValue {
   submissionResult: DuelSubmissionResult | null;
   duelOutcome: DuelOutcome | null;
   isSubmitting: boolean;
+  socketConnected: boolean;
+  isRestoringDuel: boolean;
+  opponentConnected: boolean;
+  isLeaving: boolean;
   startMatchmaking: (difficulty: DuelDifficulty) => void;
   cancelMatchmaking: () => void;
   submitCode: (code: string) => void;
-  leaveDuel: () => void;
+  leaveDuel: () => Promise<boolean>;
 }
 
 export const DuelContext = createContext<DuelContextValue | null>(null);

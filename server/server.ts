@@ -10,7 +10,12 @@ import "./config/passport.js"
 import userRouter from "./routes/userRoutes.js";
 import matchRouter from "./routes/matchRoutes.js";
 import {questions}  from "./utils/problem.js"
-import { setupDuelSocket } from "./realtime/duelSocket.js";
+import {
+    setupDuelSocket,
+    type DuelClientToServerEvents,
+    type DuelServerToClientEvents,
+    type DuelSocketData,
+} from "./realtime/duelSocket.js";
 
 
 const app = express();
@@ -33,7 +38,12 @@ app.use("/api/auth", authRouter)
 app.use("/api/user", userRouter)
 app.use("/api/match", matchRouter)
 
-const io = new Server(httpServer, { cors: { origin: clientUrl } });
+const io = new Server<
+    DuelClientToServerEvents,
+    DuelServerToClientEvents,
+    Record<string, never>,
+    DuelSocketData
+>(httpServer, { cors: { origin: clientUrl } });
 setupDuelSocket(io);
 
 httpServer.listen(port, () => {
