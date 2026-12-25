@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { useAppContext } from "./Context/AuthContext";
+import { DuelProvider } from "./Context/DuelContext";
 
 // Landing page
 import NavBar from "./Components/NavBar";
@@ -18,6 +19,7 @@ import LeaderboardPage from "./dashboard/LeaderboardPage";
 import HistoryPage from "./dashboard/HistoryPage";
 import FriendsPage from "./dashboard/FriendsPage";
 import ProfilePage from "./dashboard/ProfilePage";
+import DuelPage from "./dashboard/DuelPage";
 
 // Auth
 import AuthSuccess from "./pages/AuthSuccess";
@@ -51,37 +53,40 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: {
-            background: "#0d1119",
-            color: "#f6f8ff",
-            border: "1px solid #3176ec",
-            fontFamily: '"JetBrains Mono", monospace',
-            fontSize: "12px",
-          },
-        }}
-      />
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/auth/success" element={<AuthSuccess />} />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<HomePage />} />
-          <Route path="leaderboard" element={<LeaderboardPage />} />
-          <Route path="history" element={<HistoryPage />} />
-          <Route path="friends" element={<FriendsPage />} />
-          <Route path="profile" element={<ProfilePage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <DuelProvider>
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            style: {
+              background: "#0d1119",
+              color: "#f6f8ff",
+              border: "1px solid #3176ec",
+              fontFamily: '"JetBrains Mono", monospace',
+              fontSize: "12px",
+            },
+          }}
+        />
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/auth/success" element={<AuthSuccess />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<HomePage />} />
+            <Route path="duel/:roomId" element={<DuelPage />} />
+            <Route path="leaderboard" element={<LeaderboardPage />} />
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="friends" element={<FriendsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </DuelProvider>
     </BrowserRouter>
   );
 }

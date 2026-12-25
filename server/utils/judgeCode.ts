@@ -3,12 +3,27 @@ import { getTestCases, type Problem } from "./problem.js";
 
 const clean = (text: string) => text.trim().split(/\s+/).join(" ");
 
-const failure = (exitCode: number) =>
+export type JudgeVerdict =
+  | "Accepted"
+  | "Wrong Answer"
+  | "Compilation Error"
+  | "Runtime Error"
+  | "Time Limit Exceeded"
+  | "Memory Limit Exceeded";
+
+export interface JudgeResult {
+  verdict: JudgeVerdict;
+  passed: number;
+  total: number;
+  message?: string;
+}
+
+const failure = (exitCode: number): JudgeVerdict =>
   exitCode === 124 ? "Time Limit Exceeded"
   : exitCode === 137 ? "Memory Limit Exceeded"
   : "Runtime Error";
 
-export async function judge(problem: Problem, code: string) {
+export async function judge(problem: Problem, code: string): Promise<JudgeResult> {
   const tests = getTestCases(problem.id);
   const total = tests.length;
   if (total === 0) throw new Error("No test cases for this problem");

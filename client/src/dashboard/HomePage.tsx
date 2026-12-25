@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowIcon, SwordsIcon } from "../Components/Icons";
 import { useAppContext } from "../Context/AuthContext";
+import type { DuelDifficulty } from "../Context/DuelContextStore";
+import { useDuel } from "../Context/useDuel";
 import api from "../api/Axios";
 
 type Difficulty = "EASY" | "MEDIUM" | "HARD";
@@ -58,7 +60,7 @@ const diffActiveStyle: Record<Difficulty, string> = {
 export default function HomePage() {
   const { user } = useAppContext();
   const [difficulty, setDifficulty]           = useState<Difficulty>("EASY");
-  const [duelMsg, setDuelMsg]                 = useState(false);
+  const { matchmakingStatus, queueError, startMatchmaking, cancelMatchmaking } = useDuel();
 
   /* Stats */
   const [stats, setStats]                     = useState<Stats | null>(null);
@@ -74,8 +76,6 @@ export default function HomePage() {
   const [matches, setMatches]                 = useState<MatchEntry[]>([]);
   const [histLoading, setHistLoading]         = useState(true);
   const [histError, setHistError]             = useState(false);
-
-  const duelMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     // GET /auth/me
@@ -95,8 +95,6 @@ export default function HomePage() {
       .then(r => setMatches(r.data))
       .catch(() => setHistError(true))
       .finally(() => setHistLoading(false));
-
-    return () => { if (duelMsgTimer.current) clearTimeout(duelMsgTimer.current); };
   }, []);
 
   const rating  = stats?.rating  ?? 1200;
@@ -106,9 +104,16 @@ export default function HomePage() {
   const rank    = getRank(rating);
 
   const handleFindDuel = () => {
-    setDuelMsg(true);
-    if (duelMsgTimer.current) clearTimeout(duelMsgTimer.current);
-    duelMsgTimer.current = setTimeout(() => setDuelMsg(false), 3000);
+    if (matchmakingStatus === "searching") {
+      cancelMatchmaking();
+      return;
+    }
+    const difficultyByLabel: Record<Difficulty, DuelDifficulty> = {
+      EASY: "easy",
+      MEDIUM: "medium",
+      HARD: "hard",
+    };
+    startMatchmaking(difficultyByLabel[difficulty]);
   };
 
   return (
@@ -164,12 +169,12 @@ export default function HomePage() {
           {/* Difficulty buttons */}
           <div className="flex gap-3 mb-6">
             {(["EASY", "MEDIUM", "HARD"] as Difficulty[]).map(d => (
-              <button key={d} onClick={() => setDifficulty(d)}
+              <button key={d} onClick={() => setDifficulty(d)} disabled={matchmakingStatus === "searching"}
                 className={`px-5 py-2 font-['JetBrains_Mono',monospace] font-bold text-[10px] tracking-[0.08em] border transition-all ${
                   difficulty === d
                     ? diffActiveStyle[d]
                     : `border-[#1d2636] ${diffInactiveText[d]} hover:border-[#253b60] hover:text-[#c0c8d8]`
-                }`}>
+                } disabled:cursor-not-allowed disabled:opacity-50`}>
                 {d}
               </button>
             ))}
@@ -178,13 +183,20 @@ export default function HomePage() {
           {/* Find Duel */}
           <button
             onClick={handleFindDuel}
-            className="relative overflow-hidden w-full h-[56px] bg-[#d4ff24] text-[#080b07] flex items-center justify-center gap-4 font-['JetBrains_Mono',monospace] font-bold text-[12px] tracking-[0.08em] shadow-[5px_5px_0_rgba(21,88,201,0.6)] hover:-translate-y-[2px] hover:-translate-x-[2px] hover:shadow-[8px_8px_0_rgba(21,88,201,0.8)] transition-all">
-            FIND DUEL <ArrowIcon className="w-4" />
+            disabled={matchmakingStatus === "matched"}
+            className="relative overflow-hidden w-full h-[56px] bg-[#d4ff24] text-[#080b07] flex items-center justify-center gap-4 font-['JetBrains_Mono',monospace] font-bold text-[12px] tracking-[0.08em] shadow-[5px_5px_0_rgba(21,88,201,0.6)] hover:-translate-y-[2px] hover:-translate-x-[2px] hover:shadow-[8px_8px_0_rgba(21,88,201,0.8)] transition-all disabled:cursor-not-allowed disabled:opacity-60">
+            {matchmakingStatus === "searching" ? "CANCEL SEARCH" : "FIND DUEL"}
+            {matchmakingStatus !== "searching" && <ArrowIcon className="w-4" />}
           </button>
 
-          {duelMsg && (
+          {matchmakingStatus === "searching" && (
             <p className="mt-3 text-center text-[#8f9bb0] font-['JetBrains_Mono',monospace] text-[10px] tracking-[0.08em]">
-              ⚡ Coming soon — matchmaking is under construction.
+              Searching for an opponent at {difficulty.toLowerCase()} difficulty...
+            </p>
+          )}
+          {queueError && (
+            <p role="alert" className="mt-3 text-center text-[#ff6b6b] font-['JetBrains_Mono',monospace] text-[10px]">
+              {queueError}
             </p>
           )}
         </div>

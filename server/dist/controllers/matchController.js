@@ -75,3 +75,11 @@ export const submitCode = async (req, res) => {
         res.status(500).json({ message: "Could not judge your code" });
     }
 };
+export const getProblem = (req, res) => {
+    const problem = getProblemBySlug(String(req.params.slug));
+    if (!problem) {
+        res.status(404).json({ message: "Problem not found" });
+        return;
+    }
+    res.json(problem); // hidden test cases are not included
+};
